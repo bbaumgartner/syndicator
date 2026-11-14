@@ -82,7 +82,7 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "const job = $input.item.json;\nfunction quote(p) {\n  return '\"' + String(p).replace(/\\\\/g, '\\\\\\\\').replace(/\"/g, '\\\\\"') + '\"';\n}\nconst customArgs = `-y -i ${quote(job.source_sftp_path)} -vf \"scale=700:-2\" -c:v libx264 -preset veryfast -crf 28 -pix_fmt yuv420p -c:a aac -movflags +faststart ${quote(job.sftp_path)}`;\nreturn { json: { ...job, customArgs } };"
+        "jsCode": "const job = $input.item.json;\nfunction quote(p) {\n  return '\"' + String(p).replace(/\\\\/g, '\\\\\\\\').replace(/\"/g, '\\\\\"') + '\"';\n}\n// Write to *.encoding then rename so pulls never see a truncated MP4.\nconst encoding_path = `${job.sftp_path}.encoding`;\nconst customArgs = `-y -i ${quote(job.source_sftp_path)} -vf \"scale=700:-2\" -c:v libx264 -preset veryfast -crf 28 -pix_fmt yuv420p -c:a aac -movflags +faststart ${quote(encoding_path)}`;\nreturn { json: { ...job, encoding_path, customArgs } };"
       },
       "id": "6596da44-d212-41bd-b3b9-9eefdad0f7e5",
       "name": "Plan Hugo Resize",
@@ -111,6 +111,19 @@
     },
     {
       "parameters": {
+        "jsCode": "const fs = require('fs');\nreturn $input.all().map((item) => {\n  const job = item.json;\n  const encoding = job.encoding_path || `${job.sftp_path}.encoding`;\n  fs.renameSync(encoding, job.sftp_path);\n  return { json: job };\n});"
+      },
+      "id": "a1b2c3d4-e5f6-7890-ab12-cd34ef56ab78",
+      "name": "Publish Encoded Video",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        352
+      ]
+    },
+    {
+      "parameters": {
         "jsCode": "const t = $('Adapt Hugo Trigger').first().json;\nreturn [{ json: { ok: true, slug: t.slug } }];"
       },
       "id": "f832f6de-d95f-4e70-8cc0-5e09cbaff7cf",
@@ -118,7 +131,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1120,
+        1344,
         176
       ],
       "executeOnce": true
@@ -223,6 +236,17 @@
       ]
     },
     "Adapt Hugo Video": {
+      "main": [
+        [
+          {
+            "node": "Publish Encoded Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publish Encoded Video": {
       "main": [
         [
           {
