@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-08-25T08:41:53.055Z",
+  "updatedAt": "2026-11-21T08:37:16.238Z",
   "createdAt": "2026-08-05T15:02:11.968Z",
   "id": "OGa6Xa8GxkSmA7Cr",
   "name": "Adapt Hugo Media",
@@ -82,7 +82,7 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "const job = $input.item.json;\nfunction quote(p) {\n  return '\"' + String(p).replace(/\\\\/g, '\\\\\\\\').replace(/\"/g, '\\\\\"') + '\"';\n}\n// Write to *.encoding then rename so pulls never see a truncated MP4.\nconst encoding_path = `${job.sftp_path}.encoding`;\nconst customArgs = `-y -i ${quote(job.source_sftp_path)} -vf \"scale=700:-2\" -c:v libx264 -preset veryfast -crf 28 -pix_fmt yuv420p -c:a aac -movflags +faststart ${quote(encoding_path)}`;\nreturn { json: { ...job, encoding_path, customArgs } };"
+        "jsCode": "const job = $input.item.json;\nfunction quote(p) {\n  return '\"' + String(p).replace(/\\\\/g, '\\\\\\\\').replace(/\"/g, '\\\\\"') + '\"';\n}\n// Write to *.encoding then rename so pulls never see a truncated MP4.\n// -f mp4 is required: ffmpeg cannot infer the muxer from the .encoding extension.\nconst encoding_path = `${job.sftp_path}.encoding`;\nconst customArgs = `-y -i ${quote(job.source_sftp_path)} -vf \"scale=700:-2\" -c:v libx264 -preset veryfast -crf 28 -pix_fmt yuv420p -c:a aac -movflags +faststart -f mp4 ${quote(encoding_path)}`;\nreturn { json: { ...job, encoding_path, customArgs } };"
       },
       "id": "6596da44-d212-41bd-b3b9-9eefdad0f7e5",
       "name": "Plan Hugo Resize",
@@ -301,9 +301,9 @@
   },
   "nodeGroups": [],
   "pinData": {},
-  "versionId": "35e3850c-e1c3-4649-b7fa-b07eb126e3f5",
-  "activeVersionId": "35e3850c-e1c3-4649-b7fa-b07eb126e3f5",
-  "versionCounter": 4,
+  "versionId": "047b36d3-ba26-4dcb-b0a1-2fc67d47d80f",
+  "activeVersionId": "047b36d3-ba26-4dcb-b0a1-2fc67d47d80f",
+  "versionCounter": 6,
   "triggerCount": 0,
   "sourceWorkflowId": null,
   "tags": []
