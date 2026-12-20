@@ -9,7 +9,7 @@ name: syndicator
 services:
   # Docker named volumes are root-owned on first create; n8n + pyautoflip run as uid 1000.
   files-init:
-    image: alpine:3.22@sha256:5291449c3df73caf6ed85e649dec1b9e818b39a5d8c871e97afc13e9cd5e8fa8
+    image: alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
     volumes:
       - n8n_files:/files
       - sftp_data:/syndicator
@@ -22,7 +22,7 @@ services:
     restart: "no"
 
   sftp:
-    image: atmoz/sftp:alpine@sha256:7e439fabeae536fa254340724c042e11999924d906417dbb5c73602ad518813f
+    image: atmoz/sftp:alpine@sha256:4cb76cde79548347a17f4ff6c047c434bd138df9800376a93b374fd06c211005
     # The upstream image is amd64-only; Docker Desktop emulates it on Apple Silicon.
     platform: ${SFTP_PLATFORM:-linux/amd64}
     restart: unless-stopped

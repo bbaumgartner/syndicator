@@ -1,6 +1,6 @@
 pyautoflip==0.2.1
-fastapi==0.143.0
-uvicorn[standard]==0.54.0
-pydantic==2.14.1
+fastapi==0.168.3
+uvicorn[standard]==0.58.0
+pydantic==2.14.4
 torch==2.14.1+cpu
 torchvision==0.29.1+cpu
