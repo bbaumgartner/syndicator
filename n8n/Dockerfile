@@ -28,6 +28,7 @@ COPY reconcile.js /opt/syndicator/reconcile.js
 COPY hash-owner-password.js /opt/syndicator/hash-owner-password.js
 COPY workflows /opt/syndicator/workflows
 COPY credentials /opt/syndicator/credentials
+COPY fonts /opt/syndicator/fonts
 RUN chmod +x /entrypoint-syndicator.sh \
 	&& chown -R node:node /opt/syndicator
 

@@ -7,4 +7,5 @@
 !package-lock.json
 !patch-ffmpeg-timeout.js
 !workflows/*.json
+!fonts/*
 !credentials/*.template.json

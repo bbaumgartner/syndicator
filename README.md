@@ -2,6 +2,7 @@
 
 Syndicator takes a blog post and:
 1. Generate a static web site translated to EN, DE, ES, FR, IT, and Pirate Speak
+   - Videos get burned-in subtitles translated into each site language
 2. Distribute the blog post to social media platforms Instagram, Facebook, YouTube, and Twitter.
 
 It uses AI extensively for various aspects like translation, post text generation, and media cropping.
@@ -228,7 +229,7 @@ flowchart LR
 | `.env` | Instance identity: encryption key, owner login, API keys, bind addresses. Created from `.env.example` by `scripts/init.sh` |
 | `files-init` | One-shot: chowns shared `n8n_files` and `sftp_data` to uid/gid `1000` so n8n, pyautoflip, and SFTP can write |
 | `sftp` | Starts with `sftp/setup.sh`: durable host keys in `sftp_host_keys`, client keys from `sftp/keys/` |
-| `n8n` | Custom image (`ffmpeg`, community nodes). On start, hashes `N8N_OWNER_PASSWORD` and provisions the owner from env. SQLite lives in `n8n_data` |
+| `n8n` | Custom image (`ffmpeg`, community nodes, DejaVu Sans Bold in `/opt/syndicator/fonts` for burned-in subtitles). On start, hashes `N8N_OWNER_PASSWORD` and provisions the owner from env. SQLite lives in `n8n_data` |
 | `pyautoflip` | Custom image; shares `sftp_data` at `/syndicator` with n8n |
 | `n8n-reconcile` | Compose profile `reconcile`, not a long-running service. Logs in as owner, renders credential templates from `.env`, imports workflows from git, publishes webhooks |
 
