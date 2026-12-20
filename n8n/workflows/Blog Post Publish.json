@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-07T08:02:02.204Z",
+  "updatedAt": "2026-12-20T16:09:12.899Z",
   "createdAt": "2026-08-05T15:02:25.910Z",
   "id": "l7HCCWtO1ALC82n6",
   "name": "Blog Post Publish",
@@ -397,7 +397,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const { slug, meta, blocks, titles, source_lang: src } = $('Assemble Multilingual Blocks').item.json;\nconst q = JSON.stringify;\nconst VIDEO_RE = /\\.(mp4|mov|m4v|webm|avi|mkv|mpeg|mpg)$/i;\nfunction hugoBasename(name) {\n  const n = String(name || '');\n  if (!n) return n;\n  if (VIDEO_RE.test(n)) return n.replace(/\\.[^.]+$/, '') + '.mp4';\n  return n;\n}\nfunction rewriteHugoNames(text) {\n  return String(text || '')\n    .replace(/\\{\\{<\\s*video\\s+src=\"([^\"]+)\"\\s*>\\}\\}/g, (_, s) => `{{< video src=\"${hugoBasename(s)}\" >}}`)\n    .replace(/!\\[([^\\]]*)\\]\\(([^)]+)\\)/g, (full, alt, file) => {\n      if (!VIDEO_RE.test(file)) return full;\n      return `![${alt}](${hugoBasename(file)})`;\n    });\n}\nconst fm = (t, s) => `+++\\ndate = ${q(meta.date)}\\nlastmod = ${q(meta.date)}\\ndraft = false\\ntitle = ${q(t)}\\nsummary = ${q(s)}\\n[params]\\n  author = ${q(meta.author)}\\n+++\\n\\n`;\nconst emit = (b, lang) => {\n  if (b.kind === 'title' || b.kind === 'text') return rewriteHugoNames(b[lang] || '');\n  if (b.kind === 'youtube') return `{{< youtube ${b.media.youtube_id} >}}`;\n  const m = b.media;\n  const name = hugoBasename(m.source_filename || '');\n  return m.kind === 'video' ? `{{< video src=\"${name}\" >}}` : `![${m.alt || ''}](${name})`;\n};\nconst body = (lang) => blocks.map((b) => emit(b, lang)).filter(Boolean).join('\\n\\n');\nconst firstPara = (bd) => {\n  const out = [];\n  for (const line of bd.split('\\n')) {\n    const t = line.trim();\n    if (!out.length && !t) continue;\n    if (out.length && (!t || t[0] === '#' || t === '---' || t === '***' || t === '___')) break;\n    out.push(line);\n  }\n  return out.join(' ').trim();\n};\nconst DISC = {\n  en: '*This blog post has been automatically translated by a Large Language Model.',\n  de: '*Dieser Blogbeitrag wurde automatisch von einem Large Language Model uebersetzt.',\n  es: '*Esta publicacion de blog ha sido traducida automaticamente por un Large Language Model.',\n  fr: '*Cet article de blog a ete traduit automatiquement par un Large Language Model.',\n  it: '*Questo post del blog e stato tradotto automaticamente da un Large Language Model.',\n  arrr: \"*Arrr, this here blog post be rewritten in the tongue o' pirates by a Large Language Model, ye scallywag!*\",\n};\nreturn [{\n  json: {\n    indexFiles: Object.keys(titles).map((code) => {\n      const b = body(code).replace(/[\\s\\r\\n]+$/, '');\n      const full = code === src ? b : `${b}\\n\\n---\\n\\n${DISC[code] || ''}`;\n      const summary = code === src ? (meta.summary || firstPara(full)) : firstPara(full);\n      return { repo_path: `content/posts/${slug}/index.${code}.md`, content: fm(titles[code] || meta.title, summary) + full + '\\n' };\n    }),\n  },\n}];"
+        "jsCode": "const { slug, meta, blocks, titles, source_lang: src } = $('Assemble Multilingual Blocks').item.json;\nconst variants = $('Adapt Hugo Media').first().json.video_variants || {};\nconst q = JSON.stringify;\nconst VIDEO_RE = /\\.(mp4|mov|m4v|webm|avi|mkv|mpeg|mpg)$/i;\nfunction hugoBasename(name) {\n  const n = String(name || '');\n  if (!n) return n;\n  if (VIDEO_RE.test(n)) return n.replace(/\\.[^.]+$/, '') + '.mp4';\n  return n;\n}\nfunction rewriteHugoNames(text) {\n  return String(text || '')\n    .replace(/\\{\\{<\\s*video\\s+src=\"([^\"]+)\"\\s*>\\}\\}/g, (_, s) => `{{< video src=\"${hugoBasename(s)}\" >}}`)\n    .replace(/!\\[([^\\]]*)\\]\\(([^)]+)\\)/g, (full, alt, file) => {\n      if (!VIDEO_RE.test(file)) return full;\n      return `![${alt}](${hugoBasename(file)})`;\n    });\n}\nconst fm = (t, s) => `+++\\ndate = ${q(meta.date)}\\nlastmod = ${q(meta.date)}\\ndraft = false\\ntitle = ${q(t)}\\nsummary = ${q(s)}\\n[params]\\n  author = ${q(meta.author)}\\n+++\\n\\n`;\nconst emit = (b, lang) => {\n  if (b.kind === 'title' || b.kind === 'text') return rewriteHugoNames(b[lang] || '');\n  if (b.kind === 'youtube') return `{{< youtube ${b.media.youtube_id} >}}`;\n  const m = b.media;\n  const name = hugoBasename(m.source_filename || '');\n  if (m.kind === 'video') {\n    const v = variants[name] || {};\n    const file = v[lang === 'arrr' ? 'en' : lang] || name;\n    return `{{< video src=\"${file}\" >}}`;\n  }\n  return `![${m.alt || ''}](${name})`;\n};\nconst body = (lang) => blocks.map((b) => emit(b, lang)).filter(Boolean).join('\\n\\n');\nconst firstPara = (bd) => {\n  const out = [];\n  for (const line of bd.split('\\n')) {\n    const t = line.trim();\n    if (!out.length && !t) continue;\n    if (out.length && (!t || t[0] === '#' || t === '---' || t === '***' || t === '___')) break;\n    out.push(line);\n  }\n  return out.join(' ').trim();\n};\nconst DISC = {\n  en: '*This blog post has been automatically translated by a Large Language Model.',\n  de: '*Dieser Blogbeitrag wurde automatisch von einem Large Language Model uebersetzt.',\n  es: '*Esta publicacion de blog ha sido traducida automaticamente por un Large Language Model.',\n  fr: '*Cet article de blog a ete traduit automatiquement par un Large Language Model.',\n  it: '*Questo post del blog e stato tradotto automaticamente da un Large Language Model.',\n  arrr: \"*Arrr, this here blog post be rewritten in the tongue o' pirates by a Large Language Model, ye scallywag!*\",\n};\nreturn [{\n  json: {\n    indexFiles: Object.keys(titles).map((code) => {\n      const b = body(code).replace(/[\\s\\r\\n]+$/, '');\n      const full = code === src ? b : `${b}\\n\\n---\\n\\n${DISC[code] || ''}`;\n      const summary = code === src ? (meta.summary || firstPara(full)) : firstPara(full);\n      return { repo_path: `content/posts/${slug}/index.${code}.md`, content: fm(titles[code] || meta.title, summary) + full + '\\n' };\n    }),\n  },\n}];"
       },
       "id": "87e5c0d9-dc1a-4cd7-a831-5beb7f9435bd",
       "name": "Generate Hugo Index MDs",
@@ -463,7 +463,10 @@
           "value": {
             "slug": "={{ ($('Publish Webhook').item.json.body || $('Publish Webhook').item.json).slug }}",
             "blocks": "={{ ($('Publish Webhook').item.json.body || $('Publish Webhook').item.json).blocks || [] }}",
-            "header_source": "={{ ($('Publish Webhook').item.json.body || $('Publish Webhook').item.json).header_source || '' }}"
+            "header_source": "={{ ($('Publish Webhook').item.json.body || $('Publish Webhook').item.json).header_source || '' }}",
+            "source_lang": "={{ $('Prepare Blocks').item.json.source_lang }}",
+            "languages": "={{ Object.keys($('Assemble Multilingual Blocks').item.json.titles || {}) }}",
+            "context": "={{ $('Assemble Multilingual Blocks').item.json.meta.title + '\\n\\n' + ($('Assemble Multilingual Blocks').item.json.meta.summary || '') }}"
           },
           "matchingColumns": [],
           "schema": [
@@ -490,6 +493,36 @@
             {
               "id": "header_source",
               "displayName": "header_source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "source_lang",
+              "displayName": "source_lang",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "languages",
+              "displayName": "languages",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "array",
+              "removed": false
+            },
+            {
+              "id": "context",
+              "displayName": "context",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -1110,9 +1143,9 @@
   },
   "nodeGroups": [],
   "pinData": {},
-  "versionId": "c442dd71-8c9d-4215-85cd-5d1ff32beb56",
-  "activeVersionId": "c442dd71-8c9d-4215-85cd-5d1ff32beb56",
-  "versionCounter": 181,
+  "versionId": "4d0e37fd-ff2e-4adc-8372-fd867b7ac25f",
+  "activeVersionId": "4d0e37fd-ff2e-4adc-8372-fd867b7ac25f",
+  "versionCounter": 182,
   "triggerCount": 1,
   "sourceWorkflowId": null,
   "tags": []

@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-21T08:51:20.155Z",
+  "updatedAt": "2026-12-20T16:10:19.311Z",
   "createdAt": "2026-08-05T15:02:11.968Z",
   "id": "OGa6Xa8GxkSmA7Cr",
   "name": "Adapt Hugo Media",
@@ -20,6 +20,16 @@
             },
             {
               "name": "header_source"
+            },
+            {
+              "name": "source_lang"
+            },
+            {
+              "name": "languages",
+              "type": "array"
+            },
+            {
+              "name": "context"
             }
           ]
         }
@@ -30,12 +40,12 @@
       "typeVersion": 1.2,
       "position": [
         0,
-        208
+        320
       ]
     },
     {
       "parameters": {
-        "jsCode": "const VIDEO_RE = /\\.(mp4|mov|m4v|webm|avi|mkv|mpeg|mpg)$/i;\nfunction hugoBasename(name) {\n  const n = String(name || '');\n  if (!n) return n;\n  if (VIDEO_RE.test(n)) return n.replace(/\\.[^.]+$/, '') + '.mp4';\n  return n;\n}\nfunction asBlocks(value) {\n  if (Array.isArray(value)) return value;\n  if (typeof value === 'string' && value.trim()) {\n    try {\n      const parsed = JSON.parse(value);\n      return Array.isArray(parsed) ? parsed : [];\n    } catch (e) {\n      return [];\n    }\n  }\n  return [];\n}\n\n// Prefer $input (what the previous node actually passed). Typed workflowInputs\n// on Execute Workflow Trigger often ignore pinData and arrive as nulls.\nconst raw = $input.first().json || {};\nconst slug = String(raw.slug || '').trim();\nconst blocks = asBlocks(raw.blocks);\nconst header = String(raw.header_source || '').trim();\n\nif (!slug) {\n  throw new Error(\n    'Adapt Hugo Media: missing slug. Trigger received empty workflowInputs ' +\n    '(slug/blocks/header_source). When testing manually, fill the trigger input ' +\n    'fields — pinData on Execute Workflow Trigger is not applied to typed inputs.'\n  );\n}\n\nconst base = '/syndicator';\nconst siteRoot = `${base}/hugo-site/content/posts/${slug}`;\nconst sourceRoot = `${base}/${slug}/source`;\nconst jobs = [];\n\nfor (const b of blocks) {\n  if (b?.kind !== 'media' || !b.media) continue;\n  const m = b.media;\n  const source_filename = String(m.source_filename || '').trim();\n  if (!source_filename) continue;\n  const bundle_filename = hugoBasename(source_filename);\n  const kind = m.kind || (VIDEO_RE.test(source_filename) ? 'video' : 'image');\n  jobs.push({\n    kind,\n    source_sftp_path: `${sourceRoot}/${source_filename}`,\n    sftp_path: `${siteRoot}/${bundle_filename}`,\n    bundle_filename,\n    role: '',\n    slug,\n  });\n}\n\nif (header) {\n  const ext = header.includes('.') ? header.slice(header.lastIndexOf('.')) : '.jpg';\n  jobs.push({\n    kind: 'image',\n    source_sftp_path: `${sourceRoot}/${header}`,\n    sftp_path: `${siteRoot}/featured${ext}`,\n    bundle_filename: `featured${ext}`,\n    role: 'featured',\n    slug,\n  });\n}\n\nif (!jobs.length) return [{ json: { kind: 'noop', skip: true } }];\nconst fs = require('fs');\nconst path = require('path');\nfor (const job of jobs) {\n  fs.mkdirSync(path.dirname(job.sftp_path), { recursive: true });\n}\nreturn jobs.map((j) => ({ json: j }));"
+        "jsCode": "const VIDEO_RE = /\\.(mp4|mov|m4v|webm|avi|mkv|mpeg|mpg)$/i;\nfunction hugoBasename(name) {\n  const n = String(name || '');\n  if (!n) return n;\n  if (VIDEO_RE.test(n)) return n.replace(/\\.[^.]+$/, '') + '.mp4';\n  return n;\n}\nfunction asBlocks(value) {\n  if (Array.isArray(value)) return value;\n  if (typeof value === 'string' && value.trim()) {\n    try {\n      const parsed = JSON.parse(value);\n      return Array.isArray(parsed) ? parsed : [];\n    } catch (e) {\n      return [];\n    }\n  }\n  return [];\n}\nfunction asLangs(value) {\n  const arr = asBlocks(value);\n  return arr.map((l) => String(l).trim()).filter((l) => /^[A-Za-z]{2,8}$/.test(l));\n}\n\n// Prefer $input (what the previous node actually passed). Typed workflowInputs\n// on Execute Workflow Trigger often ignore pinData and arrive as nulls.\nconst raw = $input.first().json || {};\nconst slug = String(raw.slug || '').trim();\nconst blocks = asBlocks(raw.blocks);\nconst header = String(raw.header_source || '').trim();\nconst source_lang = String(raw.source_lang || '').trim() || 'de';\nconst languages = asLangs(raw.languages);\nconst context = String(raw.context || '');\n\nif (!slug) {\n  throw new Error(\n    'Adapt Hugo Media: missing slug. Trigger received empty workflowInputs ' +\n    '(slug/blocks/header_source). When testing manually, fill the trigger input ' +\n    'fields — pinData on Execute Workflow Trigger is not applied to typed inputs.'\n  );\n}\n\nconst base = '/syndicator';\nconst siteRoot = `${base}/hugo-site/content/posts/${slug}`;\nconst sourceRoot = `${base}/${slug}/source`;\nconst jobs = [];\n\nfor (const b of blocks) {\n  if (b?.kind !== 'media' || !b.media) continue;\n  const m = b.media;\n  const source_filename = String(m.source_filename || '').trim();\n  if (!source_filename) continue;\n  const bundle_filename = hugoBasename(source_filename);\n  const kind = m.kind || (VIDEO_RE.test(source_filename) ? 'video' : 'image');\n  jobs.push({\n    kind,\n    source_sftp_path: `${sourceRoot}/${source_filename}`,\n    sftp_path: `${siteRoot}/${bundle_filename}`,\n    bundle_filename,\n    role: '',\n    slug,\n    source_lang,\n    languages,\n    context,\n  });\n}\n\nif (header) {\n  const ext = header.includes('.') ? header.slice(header.lastIndexOf('.')) : '.jpg';\n  jobs.push({\n    kind: 'image',\n    source_sftp_path: `${sourceRoot}/${header}`,\n    sftp_path: `${siteRoot}/featured${ext}`,\n    bundle_filename: `featured${ext}`,\n    role: 'featured',\n    slug,\n    source_lang,\n    languages,\n    context,\n  });\n}\n\nif (!jobs.length) return [{ json: { kind: 'noop', skip: true } }];\nconst fs = require('fs');\nconst path = require('path');\nfor (const job of jobs) {\n  fs.mkdirSync(path.dirname(job.sftp_path), { recursive: true });\n}\nreturn jobs.map((j) => ({ json: j }));"
       },
       "id": "3c3b635c-616c-4685-bfc6-8ef7ad434874",
       "name": "Plan Site Media Jobs",
@@ -43,7 +53,7 @@
       "typeVersion": 2,
       "position": [
         224,
-        208
+        320
       ]
     },
     {
@@ -76,63 +86,62 @@
       "typeVersion": 2.3,
       "position": [
         448,
-        208
+        320
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "const job = $input.item.json;\nfunction quote(p) {\n  return '\"' + String(p).replace(/\\\\/g, '\\\\\\\\').replace(/\"/g, '\\\\\"') + '\"';\n}\n// Write to *.encoding then rename so pulls never see a truncated MP4.\n// -f mp4 is required: ffmpeg cannot infer the muxer from the .encoding extension.\nconst encoding_path = `${job.sftp_path}.encoding`;\nconst customArgs = `-y -i ${quote(job.source_sftp_path)} -vf \"scale=700:-2\" -c:v libx264 -preset veryfast -crf 28 -pix_fmt yuv420p -c:a aac -movflags +faststart -f mp4 ${quote(encoding_path)}`;\nreturn { json: { ...job, encoding_path, customArgs } };"
+        "jsCode": "const job = $input.item.json;\nfunction quote(p) {\n  return '\"' + String(p).replace(/\\\\/g, '\\\\\\\\').replace(/\"/g, '\\\\\"') + '\"';\n}\n// Burn in subtitles when this job carries an ASS file. Paths below .subtitle-work\n// only contain [A-Za-z0-9_./-], so no filter escaping is needed.\nconst vf = job.ass_path\n  ? `scale=700:-2,ass=${job.ass_path}:fontsdir=/opt/syndicator/fonts`\n  : 'scale=700:-2';\n// Write to *.encoding then rename so pulls never see a truncated MP4.\n// -f mp4 is required: ffmpeg cannot infer the muxer from the .encoding extension.\nconst encoding_path = `${job.sftp_path}.encoding`;\nconst customArgs = `-y -i ${quote(job.source_sftp_path)} -vf \"${vf}\" -c:v libx264 -preset veryfast -crf 28 -pix_fmt yuv420p -c:a aac -movflags +faststart -f mp4 ${quote(encoding_path)}`;\nreturn { json: { ...job, encoding_path, customArgs } };"
       },
       "id": "6596da44-d212-41bd-b3b9-9eefdad0f7e5",
       "name": "Plan Hugo Resize",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        672,
-        352
+        3040,
+        160
       ]
     },
     {
       "parameters": {
         "operation": "custom",
         "timeoutSeconds": 900,
-        "customArgs": "={{ $json.customArgs }}",
-        "customReturnFile": false
+        "customArgs": "={{ $json.customArgs }}"
       },
       "id": "9a0781d5-b7e9-4bc2-8677-d0477dc6813e",
       "name": "Adapt Hugo Video",
       "type": "n8n-nodes-ffmpeg-studio.ffmpegVideo",
       "typeVersion": 1,
       "position": [
-        896,
-        352
+        3264,
+        160
       ]
     },
     {
       "parameters": {
-        "jsCode": "const fs = require('fs');\n// The FFmpeg node replaces item json with { operation, args, success },\n// so take the paths from Plan Hugo Resize via the paired item.\nreturn $input.all().map((item, i) => {\n  const job = $('Plan Hugo Resize').itemMatching(i).json;\n  fs.renameSync(job.encoding_path, job.sftp_path);\n  return { json: job };\n});"
+        "jsCode": "const fs = require('fs');\n// The FFmpeg node replaces item json with { operation, args, success },\n// so take the paths from Plan Hugo Resize. Plan Hugo Resize runs once per incoming\n// branch, so read the run that matches this node's run.\nconst planned = $('Plan Hugo Resize').all(0, $runIndex);\nreturn $input.all().map((item, i) => {\n  const job = planned[i].json;\n  fs.renameSync(job.encoding_path, job.sftp_path);\n  return { json: job };\n});"
       },
       "id": "a1b2c3d4-e5f6-7890-ab12-cd34ef56ab78",
       "name": "Publish Encoded Video",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1120,
-        352
+        3488,
+        160
       ]
     },
     {
       "parameters": {
-        "jsCode": "const t = $('Adapt Hugo Trigger').first().json;\nreturn [{ json: { ok: true, slug: t.slug } }];"
+        "jsCode": "const fs = require('fs');\nconst VIDEO_RE = /\\.(mp4|mov|m4v|webm|avi|mkv|mpeg|mpg)$/i;\nfunction hugoBasename(name) {\n  const n = String(name || '');\n  if (!n) return n;\n  if (VIDEO_RE.test(n)) return n.replace(/\\.[^.]+$/, '') + '.mp4';\n  return n;\n}\nfunction asArr(value) {\n  if (Array.isArray(value)) return value;\n  if (typeof value === 'string' && value.trim()) {\n    try {\n      const parsed = JSON.parse(value);\n      return Array.isArray(parsed) ? parsed : [];\n    } catch (e) {\n      return [];\n    }\n  }\n  return [];\n}\nconst t = $('Adapt Hugo Trigger').first().json;\nconst slug = String(t.slug || '').trim();\nconst languages = asArr(t.languages).map((l) => String(l).trim()).filter((l) => /^[A-Za-z]{2,8}$/.test(l));\nconst siteDir = `/syndicator/hugo-site/content/posts/${slug}`;\nconst video_variants = {};\nfor (const b of asArr(t.blocks)) {\n  if (b?.kind !== 'media' || !b.media) continue;\n  const fn = String(b.media.source_filename || '').trim();\n  if (!fn) continue;\n  const kind = b.media.kind || (VIDEO_RE.test(fn) ? 'video' : 'image');\n  if (kind !== 'video') continue;\n  const bundle = hugoBasename(fn);\n  const base = bundle.replace(/\\.mp4$/i, '');\n  for (const lang of languages) {\n    const file = `${base}-${lang}.mp4`;\n    if (fs.existsSync(`${siteDir}/${file}`)) {\n      if (!video_variants[bundle]) video_variants[bundle] = {};\n      video_variants[bundle][lang] = file;\n    }\n  }\n}\nreturn [{ json: { ok: true, slug, video_variants } }];"
       },
       "id": "f832f6de-d95f-4e70-8cc0-5e09cbaff7cf",
       "name": "Finish Adapt Hugo",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1344,
-        176
+        3712,
+        448
       ],
       "executeOnce": true
     },
@@ -145,8 +154,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        896,
-        32
+        3488,
+        448
       ]
     },
     {
@@ -178,8 +187,268 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
+        3264,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const fs = require('fs');\nconst path = require('path');\nconst BS = String.fromCharCode(92);\nfunction quote(p) {\n  return '\"' + String(p).split(BS).join(BS + BS).split('\"').join(BS + '\"') + '\"';\n}\nconst safe = (s) => String(s).replace(/[^A-Za-z0-9_.-]/g, '_').replace(/^\\.+/, '_');\n\nreturn $input.all().map((item) => {\n  const job = item.json;\n  const siteDir = path.dirname(job.sftp_path);\n  const base = path.basename(job.sftp_path).replace(/\\.mp4$/i, '');\n  const languages = Array.isArray(job.languages) ? job.languages : [];\n  const work_dir = `/syndicator/.subtitle-work/${safe(job.slug)}/${safe(base)}`;\n  // Wipe stale work from earlier runs, then recreate.\n  fs.rmSync(work_dir, { recursive: true, force: true });\n  fs.mkdirSync(work_dir, { recursive: true });\n  const audio_path = `${work_dir}/audio.ogg`;\n  // Delete stale language variants so removed languages / subtitles never linger.\n  for (const lang of languages) {\n    fs.rmSync(`${siteDir}/${base}-${lang}.mp4`, { force: true });\n  }\n  const audioArgs = `-y -i ${quote(job.source_sftp_path)} -map 0:a:0 -vn -ac 1 -ar 16000 -c:a libopus -b:a 24k -f ogg ${quote(audio_path)}`;\n  return { json: { ...job, work_dir, audio_path, audioArgs } };\n});"
+      },
+      "id": "aa779c19-5ee4-46f4-8190-555b5a941dad",
+      "name": "Plan Video Subtitles",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
         672,
-        112
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "custom",
+        "customArgs": "={{ $json.audioArgs }}"
+      },
+      "id": "b7714de9-7260-4746-8791-7a683972cc36",
+      "name": "Extract Audio",
+      "type": "n8n-nodes-ffmpeg-studio.ffmpegVideo",
+      "typeVersion": 1,
+      "position": [
+        896,
+        160
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const fs = require('fs');\n// The FFmpeg node replaces item json, so recover the job via the paired item.\nreturn $input.all().map((item, i) => {\n  const job = $('Plan Video Subtitles').itemMatching(i).json;\n  let has_audio = false;\n  try {\n    has_audio = fs.existsSync(job.audio_path) && fs.statSync(job.audio_path).size > 1000;\n  } catch (e) {\n    has_audio = false;\n  }\n  return { json: { ...job, has_audio } };\n});"
+      },
+      "id": "157069bd-15b2-4ef0-8891-c39ff31b6ad5",
+      "name": "Check Audio",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "has-audio",
+              "leftValue": "={{ $json.has_audio }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2e690184-4c1b-4523-bc2d-cb93a9e7dca8",
+      "name": "Has Audio?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1344,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $json.audio_path }}",
+        "options": {
+          "dataPropertyName": "data"
+        }
+      },
+      "id": "c9cbed6c-144d-47a3-8351-5451b3c82f52",
+      "name": "Read Audio",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        1568,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/audio/transcriptions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            },
+            {
+              "name": "model",
+              "value": "whisper-1"
+            },
+            {
+              "name": "response_format",
+              "value": "verbose_json"
+            },
+            {
+              "name": "timestamp_granularities[]",
+              "value": "word"
+            },
+            {
+              "name": "language",
+              "value": "={{ $('Check Audio').item.json.source_lang || 'de' }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "15b03a50-2d73-409b-9eb7-7608b544339b",
+      "name": "Transcribe",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1792,
+        80
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "MadfM6xwVCQEZSpV",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Whisper replaces item json, so recover the job via the paired item.\nreturn $input.all().map((item, i) => {\n  const job = $('Check Audio').itemMatching(i).json;\n  const r = item.json || {};\n  const words = Array.isArray(r.words) ? r.words.filter((w) => w && String(w.word || '').trim()) : [];\n  const lastEnd = words.length ? Number(words[words.length - 1].end) || 0 : 0;\n  const duration = Number(r.duration) || lastEnd;\n  const spoken = job.source_lang || 'de';\n  const languages = Array.isArray(job.languages) ? job.languages : [];\n  const targets = languages.filter((l) => l !== spoken && l !== 'arrr');\n  const has_speech = words.length > 0 && targets.length > 0;\n  const words_text = words\n    .map((w) => `${String(w.word).trim()}@${(Number(w.start) || 0).toFixed(1)}`)\n    .join(' ');\n  return { json: { ...job, duration, spoken, targets, has_speech, words_text } };\n});"
+      },
+      "id": "9bd786e3-cfb2-4459-acd5-8d6d320dfda0",
+      "name": "Prepare Cues Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "has-speech",
+              "leftValue": "={{ $json.has_speech }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2fed10ca-056a-4841-9fa2-5af8a5e35323",
+      "name": "Has Speech?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2240,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-5.6-terra",
+          "mode": "list",
+          "cachedResultName": "GPT-5.6-TERRA"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You write burned-in subtitles for a video from a personal sailing and travel blog called \"Sailing Nomads\", run by a Swiss couple sailing Europe with their dog Charly.\n\nYou receive: a short CONTEXT about the blog post the video belongs to, the SPOKEN LANGUAGE, the TARGET LANGUAGES (language codes) and the TRANSCRIPT. The transcript is a machine transcription written as word@seconds, where the number is the time in seconds at which that word starts.\n\nYour job: turn the speech into timed subtitle cues and translate every cue into each target language.\n\nRules:\n- Translate the meaning of the speech into natural spoken language in each target language, not word for word. It should read like what a native speaker would say. Keep names as spoken (people, places, boats, the dog Charly).\n- Fix obvious transcription mistakes using the CONTEXT, but never invent content that was not said.\n- Cut cues on sentence or clause boundaries. Use the word timestamps for the start time of each cue; the end is when the last word of the cue is finished (roughly the start of the next word, or a little after the last word's start).\n- Each cue has 1 or 2 lines of at most about 42 characters per line (separate the two lines with a line feed inside the text), and stays on screen roughly 1.5 to 6 seconds. Split long sentences into several cues.\n- Cues never overlap: end must be less than or equal to the start of the next cue. The first cue starts when the speech starts.\n- Very short fillers (for example German \"genau\" or \"ja\") become a short natural equivalent such as \"Exactly.\" or \"Yeah.\" in the target language, or are merged into a neighbouring cue.\n- If a word timestamp looks stretched over background noise or silence, keep the cue length sensible instead of following it blindly.\n- All target languages share exactly the same cue timings. Every cue must contain a text entry for every target language code.\n- Never use the em dash. Avoid typical AI words such as delve, tapestry, vibrant, crucial, seamless, robust, leverage, foster, realm. Write like a real person.\n- Times are numbers in seconds with at most two decimals.\n\nReturn ONLY a JSON object, no commentary, in exactly this form:\n{\"cues\":[{\"start\":1.2,\"end\":3.4,\"text\":{\"en\":\"...\",\"fr\":\"...\"}}]}"
+            },
+            {
+              "content": "=CONTEXT:\n{{ $json.context }}\n\nSPOKEN LANGUAGE: {{ $json.spoken }}\n\nTARGET LANGUAGES: {{ $json.targets.join(', ') }}\n\nVIDEO DURATION (seconds): {{ $json.duration }}\n\nTRANSCRIPT:\n{{ $json.words_text }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "maxTokens": 8000,
+          "textFormat": {
+            "textOptions": {
+              "type": "json_object"
+            }
+          }
+        }
+      },
+      "id": "63db2ce0-6e35-4ddc-b53d-f67da2014ea1",
+      "name": "Write Cues",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        2464,
+        32
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "MadfM6xwVCQEZSpV",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const fs = require('fs');\nconst path = require('path');\nconst BS = String.fromCharCode(92);\nconst NL = String.fromCharCode(10);\nconst CR = String.fromCharCode(13);\nconst MAXLINE = 42;\nconst pad = (n) => String(n).padStart(2, '0');\nfunction ts(t) {\n  const cs = Math.round(t * 100);\n  const h = Math.floor(cs / 360000);\n  const m = Math.floor((cs % 360000) / 6000);\n  const s = Math.floor((cs % 6000) / 100);\n  return `${h}:${pad(m)}:${pad(s)}.${pad(cs % 100)}`;\n}\nfunction parseCues(j) {\n  try {\n    let t = j?.output?.[0]?.content?.[0]?.text ?? j;\n    if (typeof t === 'string') t = JSON.parse(t);\n    return Array.isArray(t?.cues) ? t.cues : [];\n  } catch (e) {\n    return [];\n  }\n}\nfunction wrap(text) {\n  const clean = String(text || '').split(CR).join('');\n  const lines = clean.split(NL).map((l) => l.split(' ').filter(Boolean).join(' ')).filter(Boolean);\n  if (lines.length && lines.length <= 2 && lines.every((l) => l.length <= MAXLINE)) return lines;\n  const flat = lines.join(' ');\n  if (flat.length <= MAXLINE) return flat ? [flat] : [];\n  const mid = flat.length / 2;\n  let best = -1;\n  for (let i = 0; i < flat.length; i++) {\n    if (flat[i] === ' ' && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;\n  }\n  if (best < 0) return [flat];\n  return [flat.slice(0, best), flat.slice(best + 1)];\n}\nfunction assText(text) {\n  const lines = wrap(text).map((l) => l.split('{').join('(').split('}').join(')'));\n  return lines.join(BS + 'N');\n}\nconst HEADER = [\n  '[Script Info]',\n  'ScriptType: v4.00+',\n  'PlayResX: 384',\n  'PlayResY: 216',\n  'WrapStyle: 0',\n  'ScaledBorderAndShadow: yes',\n  '',\n  '[V4+ Styles]',\n  'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',\n  'Style: Default,DejaVu Sans,14,&H00FFFFFF,&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,1.2,0.6,2,10,10,12,1',\n  '',\n  '[Events]',\n  'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text',\n].join(NL);\n\nconst out = [];\n$input.all().forEach((item, i) => {\n  const full = $('Prepare Cues Input').itemMatching(i).json;\n  const { words_text, ...job } = full;\n  const duration = Number(job.duration) || 0;\n  const targets = Array.isArray(job.targets) ? job.targets : [];\n  const siteDir = path.dirname(job.sftp_path);\n  const base = path.basename(job.sftp_path).replace(/\\.mp4$/i, '');\n\n  let cues = parseCues(item.json)\n    .map((c) => ({\n      start: Number(c?.start),\n      end: Number(c?.end),\n      text: c?.text && typeof c.text === 'object' ? c.text : {},\n    }))\n    .filter((c) => Number.isFinite(c.start) && Number.isFinite(c.end))\n    .sort((a, b) => a.start - b.start);\n  cues.forEach((c) => {\n    c.start = Math.max(0, c.start);\n    c.end = Math.max(0, c.end);\n    if (duration > 0) {\n      c.start = Math.min(c.start, duration);\n      c.end = Math.min(c.end, duration);\n    }\n  });\n  for (let k = 0; k < cues.length - 1; k++) {\n    cues[k].end = Math.min(cues[k].end, cues[k + 1].start);\n  }\n  cues = cues.filter((c) => c.end - c.start >= 0.3);\n\n  // Plain (unsubtitled) video for the source language page.\n  out.push({ json: { ...job } });\n\n  if (!cues.length) return;\n  fs.mkdirSync(job.work_dir, { recursive: true });\n  for (const lang of targets) {\n    const events = [];\n    for (const c of cues) {\n      const t = assText(c.text[lang]);\n      if (!t) continue;\n      events.push(`Dialogue: 0,${ts(c.start)},${ts(c.end)},Default,,0,0,0,,${t}`);\n    }\n    if (!events.length) continue;\n    const ass_path = `${job.work_dir}/${lang}.ass`;\n    fs.writeFileSync(ass_path, HEADER + NL + events.join(NL) + NL, 'utf8');\n    out.push({ json: { ...job, lang, ass_path, sftp_path: `${siteDir}/${base}-${lang}.mp4` } });\n  }\n});\nreturn out;"
+      },
+      "id": "5c61d5a0-c78a-4007-8017-a7bd531d2089",
+      "name": "Build Subtitles",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2816,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Fallback when there is no audio or no speech: encode the plain video only.\nreturn $input.all().map((item) => {\n  const { ass_path, lang, ...job } = item.json;\n  return { json: job };\n});"
+      },
+      "id": "5b7a8647-8b21-40ec-af25-d72d85fc667f",
+      "name": "Plain Video Job",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2528,
+        256
       ]
     }
   ],
@@ -210,7 +479,7 @@
       "main": [
         [
           {
-            "node": "Plan Hugo Resize",
+            "node": "Plan Video Subtitles",
             "type": "main",
             "index": 0
           }
@@ -285,6 +554,141 @@
           }
         ]
       ]
+    },
+    "Plan Video Subtitles": {
+      "main": [
+        [
+          {
+            "node": "Extract Audio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Audio": {
+      "main": [
+        [
+          {
+            "node": "Check Audio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Audio": {
+      "main": [
+        [
+          {
+            "node": "Has Audio?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Audio?": {
+      "main": [
+        [
+          {
+            "node": "Read Audio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Plain Video Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Audio": {
+      "main": [
+        [
+          {
+            "node": "Transcribe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe": {
+      "main": [
+        [
+          {
+            "node": "Prepare Cues Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Cues Input": {
+      "main": [
+        [
+          {
+            "node": "Has Speech?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Speech?": {
+      "main": [
+        [
+          {
+            "node": "Write Cues",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Plain Video Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Cues": {
+      "main": [
+        [
+          {
+            "node": "Build Subtitles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Subtitles": {
+      "main": [
+        [
+          {
+            "node": "Plan Hugo Resize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plain Video Job": {
+      "main": [
+        [
+          {
+            "node": "Plan Hugo Resize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
@@ -301,9 +705,9 @@
   },
   "nodeGroups": [],
   "pinData": {},
-  "versionId": "a35f7ac5-a2f3-48f2-901a-1ada6dd6aabb",
-  "activeVersionId": "a35f7ac5-a2f3-48f2-901a-1ada6dd6aabb",
-  "versionCounter": 7,
+  "versionId": "effdcfe8-8945-4bde-ba72-d4e22dd2a5af",
+  "activeVersionId": "effdcfe8-8945-4bde-ba72-d4e22dd2a5af",
+  "versionCounter": 9,
   "triggerCount": 0,
   "sourceWorkflowId": null,
   "tags": []
