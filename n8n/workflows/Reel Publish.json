@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-07T09:02:20.821Z",
+  "updatedAt": "2026-11-21T07:55:16.871Z",
   "createdAt": "2026-08-05T15:02:30.610Z",
   "id": "zh21miLsQC8Jvua6",
   "name": "Reel Publish",
@@ -1300,11 +1300,6 @@
             "index": 0
           },
           {
-            "node": "Analyze YT Duration",
-            "type": "main",
-            "index": 0
-          },
-          {
             "node": "Caption X",
             "type": "main",
             "index": 0
@@ -1432,8 +1427,8 @@
     }
   ],
   "pinData": {},
-  "versionId": "4d0dfd33-50c5-4c4d-ba2f-25f030acc2ef",
-  "activeVersionId": "4d0dfd33-50c5-4c4d-ba2f-25f030acc2ef",
+  "versionId": "86646566-421a-4322-8126-4389c5f48df4",
+  "activeVersionId": "86646566-421a-4322-8126-4389c5f48df4",
   "versionCounter": 65,
   "triggerCount": 1,
   "sourceWorkflowId": null,

@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-21T08:37:16.238Z",
+  "updatedAt": "2026-11-21T08:51:20.155Z",
   "createdAt": "2026-08-05T15:02:11.968Z",
   "id": "OGa6Xa8GxkSmA7Cr",
   "name": "Adapt Hugo Media",
@@ -111,7 +111,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const fs = require('fs');\nreturn $input.all().map((item) => {\n  const job = item.json;\n  const encoding = job.encoding_path || `${job.sftp_path}.encoding`;\n  fs.renameSync(encoding, job.sftp_path);\n  return { json: job };\n});"
+        "jsCode": "const fs = require('fs');\n// The FFmpeg node replaces item json with { operation, args, success },\n// so take the paths from Plan Hugo Resize via the paired item.\nreturn $input.all().map((item, i) => {\n  const job = $('Plan Hugo Resize').itemMatching(i).json;\n  fs.renameSync(job.encoding_path, job.sftp_path);\n  return { json: job };\n});"
       },
       "id": "a1b2c3d4-e5f6-7890-ab12-cd34ef56ab78",
       "name": "Publish Encoded Video",
@@ -301,9 +301,9 @@
   },
   "nodeGroups": [],
   "pinData": {},
-  "versionId": "047b36d3-ba26-4dcb-b0a1-2fc67d47d80f",
-  "activeVersionId": "047b36d3-ba26-4dcb-b0a1-2fc67d47d80f",
-  "versionCounter": 6,
+  "versionId": "a35f7ac5-a2f3-48f2-901a-1ada6dd6aabb",
+  "activeVersionId": "a35f7ac5-a2f3-48f2-901a-1ada6dd6aabb",
+  "versionCounter": 7,
   "triggerCount": 0,
   "sourceWorkflowId": null,
   "tags": []
